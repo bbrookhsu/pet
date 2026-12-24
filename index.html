@@ -25,7 +25,7 @@ function open_(){
   var code=location.hash.slice(1).toUpperCase(),admin=/[?&]p=admin(&|$)/.test(location.search);
   if(!OK.test(code))code=saved();
   if(!OK.test(code))code='';
-  document.getElementById('app').src=APP+(admin?'?p=admin':'')+(code?'#'+code:'');
+  document.getElementById('app').src=APP+'?'+(admin?'p=admin&':'')+'r='+Date.now()+(code?'#'+code:''); // r 每次不同，已經開著的頁面換代碼才會重新載入
 }
 // 登入成功且選了「記住代碼」時記下來；代碼也留在網址，加入主畫面後才會自動登入
 addEventListener('message',function(e){
