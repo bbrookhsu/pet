@@ -55,7 +55,7 @@ function open_(){
     try{g=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){}
     return n&&g&&g.nonce===n?app('g.'+t):ask('登入沒有完成，請再按一次'); // 不是這台裝置剛剛按的登入就不收
   }
-  c=OK.test(h.toUpperCase())?h.toUpperCase():get('petcare');
+  c=get('petcare');if(!/^s\./.test(c)&&OK.test(h.toUpperCase()))c=h.toUpperCase(); // 已經登入過，就不看舊連結裡的代碼
   if(h)clean();
   OK.test(c)?app(c):ask();
 }
