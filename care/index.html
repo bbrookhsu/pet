@@ -12,40 +12,69 @@
 <title>毛孩健康本</title>
 <link rel="icon" type="image/png" href="icon-512.png?v=1">
 <link rel="apple-touch-icon" href="icon.png?v=1">
-<style>html,body{margin:0;height:100%;background:#e2e6ee}iframe{display:block;border:0;width:100%;height:100vh;height:100dvh}</style>
+<style>html,body{margin:0;height:100%;background:#e2e6ee}iframe{display:block;border:0;width:100%;height:100vh;height:100dvh}
+[hidden]{display:none!important}
+#in{box-sizing:border-box;max-width:560px;min-height:100%;margin:0 auto;padding:14vh 20px 40px;background:#f6f7fa;color:#1d2636;font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+#in h1{display:flex;align-items:center;gap:12px;font-size:22px;margin:0 0 20px;overflow-wrap:anywhere}#in h1 img{width:56px;height:56px;border-radius:12px;flex:none;object-fit:cover}
+#in p{margin:0 0 16px;overflow-wrap:anywhere}#why{color:#9b2c20;font-weight:600}.sub{color:#5a667c;font-size:14px}
+#go{display:block;width:100%;min-height:50px;border:0;border-radius:8px;background:#2f4a7c;color:#fff;font:inherit;font-weight:700;cursor:pointer}#go:focus-visible{outline:3px solid #8aa5d8;outline-offset:2px}</style>
 </head>
 <body>
-<iframe id="app" title="毛孩健康本" allow="clipboard-write"></iframe>
+<main id="in" hidden>
+  <h1><img id="ic" src="icon.png?v=1" alt=""><span id="nm">毛孩健康本</span></h1>
+  <p id="why" role="alert" hidden></p>
+  <button id="go" type="button">用 Google 帳號登入</button>
+  <p class="sub" style="margin-top:16px">只有加進名單的家人進得來。登入一次可以用 90 天。</p>
+</main>
+<iframe id="app" title="毛孩健康本" allow="clipboard-write" hidden></iframe>
 <script>
 // 這一頁只是入口：真正的網頁在 Google，這裡不放任何寵物資料
 var APP='https://script.google.com/macros/s/AKfycbw092iUsyu9Z4GmJALYbtBCOZTzqtv9MamGwMV7-ml4YfTdKj-n8ZvgJwdW8_qjshT3Vg/exec';
-var OK=/^[A-Z0-9]{8,20}$/;
+var CLIENT='822222759793-c2mv4c6nehuegu7612f2srpts8j6u7rs.apps.googleusercontent.com',HERE=location.origin+location.pathname.replace(/index\.html$/,'');
+var OK=/^(?:s\.[\w-]{10,600}\.[\w-]{43}|[A-Z0-9]{8,20})$/; // 登入後的通行證；後半是還沒改用 Google 登入的舊代碼
+function $(i){return document.getElementById(i)}
 // 名稱和圖示在網頁「設定」改；上次的記在這台裝置，下次一打開就是對的
 function site(s){
   if(!s||typeof s.name!=='string'||!s.name.trim()||s.name.length>20)return false;
   var ic=typeof s.icon==='string'&&s.icon.length<=48000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s.icon)?s.icon:'';
-  document.title=s.name;document.querySelector('meta[name=apple-mobile-web-app-title]').content=s.name;document.getElementById('app').title=s.name;
+  document.title=s.name;document.querySelector('meta[name=apple-mobile-web-app-title]').content=s.name;$('app').title=$('nm').textContent=s.name;$('ic').src=ic||'icon.png?v=1';
   document.querySelector('link[rel=icon]').href=ic||'icon-512.png?v=1';document.querySelector('link[rel=apple-touch-icon]').href=ic||'icon.png?v=1';
   return{name:s.name,icon:ic};
 }
 try{site(JSON.parse(localStorage.getItem('petcaresite')))}catch(e){}
+function get(k){try{return localStorage.getItem(k)||''}catch(e){return''}}
+function put(k,v){try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+function clean(){history.replaceState(null,'',location.pathname)} // 網址不留代碼和登入結果
+function app(h){$('in').hidden=true;$('app').hidden=false;$('app').src=APP+'?r='+Date.now()+'#'+h}
+function ask(why){$('app').hidden=true;$('app').src='about:blank';$('in').hidden=false;$('why').textContent=why||'';$('why').hidden=!why}
 function open_(){
-  var code=location.hash.slice(1).toUpperCase();
-  if(!OK.test(code))try{code=localStorage.getItem('petcare')||''}catch(e){}
-  if(!OK.test(code))code='';
-  document.getElementById('app').src=APP+'?r='+Date.now()+(code?'#'+code:''); // r 每次不同，已經開著的頁面換代碼才會重新載入
+  var h=location.hash.slice(1),q=new URLSearchParams(h),t=q.get('id_token'),c;
+  if(t||q.get('error')){
+    var n=get('petcarenonce'),g;clean();put('petcarenonce','');
+    if(!t)return ask(q.get('error')==='access_denied'?'':'登入沒有完成，請再按一次');
+    try{g=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){}
+    return n&&g&&g.nonce===n?app('g.'+t):ask('登入沒有完成，請再按一次'); // 不是這台裝置剛剛按的登入就不收
+  }
+  c=OK.test(h.toUpperCase())?h.toUpperCase():get('petcare');
+  if(h)clean();
+  OK.test(c)?app(c):ask();
 }
-// 登入成功且選了「記住代碼」時記下來；代碼也留在網址，加入主畫面後才會自動登入
+$('go').onclick=function(){
+  var n=[].map.call(crypto.getRandomValues(new Uint8Array(16)),function(b){return('0'+b.toString(16)).slice(-2)}).join('');put('petcarenonce',n);
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:CLIENT,redirect_uri:HERE,response_type:'id_token',scope:'openid email',nonce:n,prompt:'select_account'});
+};
+// 登入成功就把通行證記在這台裝置；登出或失效時清掉，回到登入畫面
 addEventListener('message',function(e){
   if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)||!e.data)return;
-  if(e.data.petcare==='site'){var s=site(e.data);if(s)try{localStorage.setItem('petcaresite',JSON.stringify(s))}catch(x){}return}
+  if(e.data.petcare==='site'){var s=site(e.data);if(s)put('petcaresite',JSON.stringify(s));return}
   if(e.data.petcare!=='code')return;
   var c=String(e.data.code||'');if(c&&!OK.test(c))return;
-  try{c?localStorage.setItem('petcare',c):localStorage.removeItem('petcare')}catch(x){}
-  history.replaceState(null,'',location.pathname+location.search+(c?'#'+c:''));
+  put('petcare',c);if(!c)ask(String(e.data.why||'').slice(0,200));
 });
-addEventListener('hashchange',open_);
-open_();
+addEventListener('hashchange',function(){if(location.hash)open_()});
+// Google 不讓 LINE 裡的瀏覽器登入，改用手機的瀏覽器打開
+if(/\bLine\//.test(navigator.userAgent)&&!/openExternalBrowser/.test(location.search))location.replace(HERE+'?openExternalBrowser=1'+location.hash);
+else open_();
 </script>
 </body>
 </html>
