@@ -20,6 +20,15 @@
 // 這一頁只是入口：真正的網頁在 Google，這裡不放任何寵物資料
 var APP='https://script.google.com/macros/s/AKfycbw092iUsyu9Z4GmJALYbtBCOZTzqtv9MamGwMV7-ml4YfTdKj-n8ZvgJwdW8_qjshT3Vg/exec';
 var OK=/^[A-Z0-9]{8,20}$/;
+// 名稱和圖示在網頁「設定」改；上次的記在這台裝置，下次一打開就是對的
+function site(s){
+  if(!s||typeof s.name!=='string'||!s.name.trim()||s.name.length>20)return false;
+  var ic=typeof s.icon==='string'&&s.icon.length<=48000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s.icon)?s.icon:'';
+  document.title=s.name;document.querySelector('meta[name=apple-mobile-web-app-title]').content=s.name;document.getElementById('app').title=s.name;
+  document.querySelector('link[rel=icon]').href=ic||'icon-512.png?v=1';document.querySelector('link[rel=apple-touch-icon]').href=ic||'icon.png?v=1';
+  return{name:s.name,icon:ic};
+}
+try{site(JSON.parse(localStorage.getItem('petcaresite')))}catch(e){}
 function open_(){
   var code=location.hash.slice(1).toUpperCase();
   if(!OK.test(code))try{code=localStorage.getItem('petcare')||''}catch(e){}
@@ -28,7 +37,9 @@ function open_(){
 }
 // 登入成功且選了「記住代碼」時記下來；代碼也留在網址，加入主畫面後才會自動登入
 addEventListener('message',function(e){
-  if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)||!e.data||e.data.petcare!=='code')return;
+  if(!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)||!e.data)return;
+  if(e.data.petcare==='site'){var s=site(e.data);if(s)try{localStorage.setItem('petcaresite',JSON.stringify(s))}catch(x){}return}
+  if(e.data.petcare!=='code')return;
   var c=String(e.data.code||'');if(c&&!OK.test(c))return;
   try{c?localStorage.setItem('petcare',c):localStorage.removeItem('petcare')}catch(x){}
   history.replaceState(null,'',location.pathname+location.search+(c?'#'+c:''));
